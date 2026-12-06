@@ -27,3 +27,75 @@ Aqui van las capturas, metanlas a la carpeta .imagenes, alt es el texto que lo d
 Abran el archivo el archivo en VS Code y apreten CTRL+SHIFT+V para ver el preview
 
 <img src="./.imagenes/logo_delineado_pizarra.png" alt="Logo delineado en pizarra" width="400" />
+
+## Diagramas
+
+### Arquitectura del Sistema (Offline-First)
+```mermaid
+flowchart TD
+    UI["Jetpack Compose UI<br/>(Screens & NavigationDrawer)"] --> State["AppState<br/>(Estado y Lógica de Negocio)"]
+    UI --> MLKit["Google ML Kit<br/>(Document Scanner & OCR)"]
+    MLKit -.->|Valores extraídos| UI
+
+    State --> Room["Room Database<br/>(AppDatabase)"]
+    State --> Prefs["UserSessionManager<br/>(SharedPreferences)"]
+    Room --> DAOs["PredioDao / InformeNutricionalDao"]
+
+    State --> NetMon["NetworkMonitor<br/>(Estado de Red)"]
+    NetMon -->|Conexión disponible| Worker["WorkManager<br/>(SyncWorker)"]
+    Worker <-->|DTOs / Multipart| Retrofit["RetrofitClient & ApiService"]
+    Retrofit <--> Backend[("API REST Remota")]
+```
+
+### Modelo de Persistencia Local (Room)
+```mermaid
+erDiagram
+    PREDIOS ||--o{ INFORMES_NUTRICIONALES : "posee"
+    PREDIOS {
+        Long id PK
+        Long usuarioId
+        String uuid
+        Long remoteId
+        String nombre
+        String cultivo
+        Double superficie
+        Boolean isDirty
+        Boolean pendienteEliminar
+    }
+    INFORMES_NUTRICIONALES {
+        Long id PK
+        Long predioID FK
+        String uuid
+        Long remoteId
+        Double nitrogeno
+        Double fosforo
+        Double potasio
+        Double calcio
+        Double magnesio
+        String fecha
+        String imagenUri
+        Boolean isDirty
+        Boolean pendienteEliminar
+    }
+```
+
+## Flujos de navegación
+
+```mermaid
+flowchart LR
+    Loading(["LoadingScreen<br/>(Verificación de sesión)"]) --> Login["LoginScreen"]
+    Loading --> Predios["PrediosScreen<br/>(Lista de predios)"]
+    Login <--> Registro["RegistroScreen"]
+    Login -->|Autenticación exitosa| Predios
+
+    Predios --> RegPredio["RegistroPrediosScreen"]
+    Predios --> Drawer{{"AppNavigationDrawer<br/>(Menú Lateral)"}}
+
+    Drawer --> Recoleccion["RecoleccionScreen<br/>(Manual / Escáner OCR)"]
+    Recoleccion --> Calculo["CalculoNutricionalScreen"]
+    Calculo --> Validacion["ValidacionDosisScreen"]
+    Validacion --> Programa["ProgramaNutricionalScreen"]
+
+    Drawer --> Historial["HistorialScreen"]
+    Historial --> Detalle["InformeDetallesScreen"]
+```
